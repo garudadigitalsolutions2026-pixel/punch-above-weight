@@ -1,0 +1,9 @@
+.env
+.streamlit/secrets.toml
+__pycache__/
+*.pyc
+output/
+usage_data.json
+my_resume.pdf
+*.pdf
+*.docx
