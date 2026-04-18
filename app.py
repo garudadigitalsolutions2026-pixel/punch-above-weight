@@ -30,11 +30,13 @@ USAGE_FILE = Path("usage_data.json")
 CONTACT_EMAIL = "dattaeswar.tangeti@gmail.com"
 CONTACT_LINKEDIN = "https://www.linkedin.com/in/dattaeswar-tangeti"
 
-# API key — server-side only, never exposed in UI
-_API_KEY = (
-    st.secrets.get("GEMINI_API_KEY", "")
-    if hasattr(st, "secrets") else ""
-) or os.getenv("GEMINI_API_KEY", "")
+# API key — .env wins for local dev; st.secrets wins on Streamlit Cloud
+_API_KEY = os.getenv("GEMINI_API_KEY", "")
+if not _API_KEY:
+    try:
+        _API_KEY = st.secrets.get("GEMINI_API_KEY", "")
+    except Exception:
+        pass
 
 if _API_KEY:
     os.environ["GEMINI_API_KEY"] = _API_KEY
@@ -448,6 +450,19 @@ with st.sidebar:
                              help="Gemini adds Junior/Senior/variant titles automatically.")
 
     st.divider()
+    st.markdown("""
+    <div style='background:#1a1200; border:1px solid #78350f; border-left:3px solid #f59e0b;
+                border-radius:8px; padding:0.7rem 0.85rem; margin-bottom:0.5rem;'>
+        <div style='font-size:0.78rem; font-weight:700; color:#fbbf24; margin-bottom:0.3rem;'>
+            💡 Upload the right CV
+        </div>
+        <div style='font-size:0.74rem; color:#d97706; line-height:1.6;'>
+            Searching for a <strong>UX Designer</strong> role? Upload a <strong>design CV</strong>.<br/>
+            Searching for a <strong>Finance Analyst</strong>? Upload your <strong>finance CV</strong>.<br/>
+            Mismatched CV → generic output + low match scores.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     st.caption(
         "**City sources:** LinkedIn · Expats.cz · ArbeitNow\n\n"
         "**Worldwide:** Remotive · WeWorkRemotely · RemoteOK · Jobicy\n\n"
@@ -482,13 +497,23 @@ with col_up:
 with col_how:
     st.markdown("""
     <div style='background:#111827; border:1px solid #1F2937; border-radius:12px; padding:1rem 1.2rem;'>
-        <div style='font-weight:700; color:#F9FAFB; margin-bottom:0.5rem;'>How it works</div>
-        <div style='font-size:0.85rem; color:#9CA3AF; line-height:1.8;'>
+        <div style='font-weight:700; color:#F9FAFB; margin-bottom:0.6rem;'>⚡ How it works</div>
+        <div style='font-size:0.82rem; color:#9CA3AF; line-height:1.8;'>
             1️⃣ Upload resume<br/>
             2️⃣ Pick role + city + language<br/>
             3️⃣ Click <strong style='color:#e94560;'>Run</strong><br/>
             4️⃣ Get tailored CVs + cover letters<br/>
             5️⃣ Click <strong>Clear</strong> to start fresh
+        </div>
+    </div>
+    <div style='margin-top:0.75rem; background:#1a1200; border:1px solid #78350f; border-left:4px solid #f59e0b; border-radius:10px; padding:0.85rem 1rem;'>
+        <div style='font-weight:700; color:#fbbf24; font-size:0.88rem; margin-bottom:0.45rem;'>⚠️ CV–Role Match Matters</div>
+        <div style='font-size:0.79rem; color:#d97706; line-height:1.75;'>
+            The AI tailors your CV <em>and</em> scores matches based on <strong>your uploaded resume</strong>.
+            If your CV is for a different field (e.g. uploading an accountant CV while searching for a UX Designer role),
+            the output will be generic and low-quality.<br/><br/>
+            <strong style='color:#fbbf24;'>Golden rule:</strong> Upload the CV you actually use for the role you are targeting.
+            Different career? Upload a different CV.
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -660,6 +685,27 @@ with clr_col:
         for key in ["results", "search_meta"]:
             st.session_state.pop(key, None)
         st.rerun()
+
+# Post-analysis CV mismatch warning
+_avg_score = sum(item["score"] for item in results) / len(results) if results else 0
+if _avg_score < 35:
+    st.markdown("""
+    <div style='background:#1a0d0d; border:1px solid #7f1d1d; border-left:5px solid #ef4444;
+                border-radius:10px; padding:1rem 1.2rem; margin-bottom:1rem;'>
+        <div style='font-weight:800; color:#f87171; font-size:1rem; margin-bottom:0.4rem;'>
+            🚨 Low Match — Your CV may not suit this role
+        </div>
+        <div style='font-size:0.85rem; color:#fca5a5; line-height:1.8;'>
+            All top matches scored below <strong>35/100</strong>. This usually means one of:<br/>
+            &nbsp;&nbsp;• Your uploaded CV is from a <strong>different field</strong> than the role you searched<br/>
+            &nbsp;&nbsp;• Your experience level doesn't match the job requirements<br/>
+            &nbsp;&nbsp;• The role title is too niche — try a broader search term<br/><br/>
+            <strong style='color:#f87171;'>Recommended action:</strong> Upload a CV tailored to
+            <em>this</em> role, or try a role that matches your actual background.
+            The AI can only tailor what you give it.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 # Job result cards
 for i, item in enumerate(results, 1):
